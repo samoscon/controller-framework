@@ -6,6 +6,7 @@ namespace model {
 
     use controllerframework\db\DomainObject;
     use controllerframework\db\Mapper;
+    use controllerframework\members\Member as FrameworkMember;
 
     final class SqliteFixtureObject extends DomainObject
     {
@@ -36,9 +37,16 @@ namespace model {
         }
     }
 
-    final class Member extends DomainObject
+    final class Member extends FrameworkMember
     {
-        public static function getInstance(array $row): DomainObject
+        public static array $attributes = [
+            'name' => 'Test',
+            'lastname' => 'User',
+            'active' => 1,
+            'role' => 'A',
+        ];
+
+        public static function getInstance(array $row): FrameworkMember
         {
             $member = new self((int) $row['id']);
             $member->initProperties($row);
@@ -51,11 +59,15 @@ namespace model {
             $member = new self($id);
             $member->initProperties([
                 'id' => $id,
-                'name' => 'Test',
-                'lastname' => 'User',
+                ...self::$attributes,
             ]);
 
             return $member;
+        }
+
+        public function initiatePassword(string $pwd = ''): string
+        {
+            return $pwd;
         }
     }
 }
