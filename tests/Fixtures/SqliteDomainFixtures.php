@@ -35,4 +35,27 @@ namespace model {
             return array_merge(parent::getAllowedFields(), ['name']);
         }
     }
+
+    final class Member extends DomainObject
+    {
+        public static function getInstance(array $row): DomainObject
+        {
+            $member = new self((int) $row['id']);
+            $member->initProperties($row);
+
+            return $member;
+        }
+
+        public static function find(int $id): DomainObject
+        {
+            $member = new self($id);
+            $member->initProperties([
+                'id' => $id,
+                'name' => 'Test',
+                'lastname' => 'User',
+            ]);
+
+            return $member;
+        }
+    }
 }
