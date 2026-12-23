@@ -70,4 +70,8 @@ namespace model {
             return $pwd;
         }
     }
+
+    final class MemberMapper extends \controllerframework\members\MemberMapper
+    {
+    }
 }
