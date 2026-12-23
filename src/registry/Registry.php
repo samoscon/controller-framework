@@ -257,4 +257,14 @@ class Registry {
 
         return $this->db;
     }
+
+    /**
+     * Set the database connection used by this Registry instance.
+     *
+     * This also allows applications and tests to provide an already configured
+     * PDO connection instead of using the default MySQL connection settings.
+     */
+    public function setDb(\PDO $db): void {
+        $this->db = $db;
+    }
 }

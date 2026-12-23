@@ -65,7 +65,7 @@ abstract class Mapper implements AuditableItem {
         }
         
         $object = $this->createObject($classname, $row);
-        $this->collection->attach($object, $row['id']);
+        $this->collection->offsetSet($object, $row['id']);
         
         return $object;
     }
@@ -86,7 +86,7 @@ abstract class Mapper implements AuditableItem {
 
         foreach($result as $row) {
             $object = $this->doCreateObject($classname, $row);
-            $domainobjects->attach($object, $row['id']);
+            $domainobjects->offsetSet($object, $row['id']);
         }
         return $domainobjects;        
     }
@@ -168,7 +168,7 @@ abstract class Mapper implements AuditableItem {
             return $obj;
         }
         
-        $this->collection->detach($obj);
+        $this->collection->offsetUnset($obj);
 
         $sets = [];
         $params = [
@@ -191,7 +191,7 @@ abstract class Mapper implements AuditableItem {
         $classname = '\\'.(new \ReflectionClass(get_called_class()))->getName();
         $classname = str_replace("Mapper", "",$classname);
         $updatedObj = $this->find($classname, $obj->getId());
-        $this->collection->attach($updatedObj, $obj->getId());
+        $this->collection->offsetSet($updatedObj, $obj->getId());
         return $updatedObj;
     }
     
@@ -201,7 +201,7 @@ abstract class Mapper implements AuditableItem {
      * @param DomainObject $obj
      */
     public function delete(DomainObject $obj): void {
-        $this->collection->detach($obj);
+        $this->collection->offsetUnset($obj);
         $id = $obj->getId();
 
         if ($id === null) {

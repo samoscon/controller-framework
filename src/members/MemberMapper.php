@@ -82,7 +82,7 @@ abstract class MemberMapper extends \controllerframework\db\Mapper {
         $memberchildren = new ObjectMap();
         foreach ($result as $row) {
             $member = \model\Member::find($row['id']);
-            $memberchildren->attach($member, $row['id']);
+            $memberchildren->offsetSet($member, $row['id']);
         }
         return $memberchildren;
     }
