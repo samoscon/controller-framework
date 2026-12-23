@@ -53,12 +53,12 @@ abstract class InitController {
     /**
      * Constructor
      */
-    public function __construct() {
+    public function __construct(?string $applicationRoot = null) {
         $this->reg = Registry::instance();
 
-        $applicationRoot = realpath(__DIR__ . "/../../../../../");
+        $applicationRoot = $applicationRoot ?? realpath(__DIR__ . "/../../../../../");
 
-        if ($applicationRoot === false) {
+        if ($applicationRoot === false || !is_dir($applicationRoot)) {
             throw new \RuntimeException("Unable to determine application root.");
         }
 

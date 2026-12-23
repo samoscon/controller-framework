@@ -152,6 +152,8 @@ class Registry {
     public function getInitController(): InitController {
         if ($this->initController === null) {
             $this->initController = new InitApplicationController();
+        }
+        if ($this->handleRequestController === null) {
             $this->handleRequestController = new HandleRequestApplicationController();
 //            Switch between 2 above and below lines depending on which pattern you want to use
 //            $this->initController = new InitFrontController();
@@ -168,7 +170,9 @@ class Registry {
      */
     public function getHandleRequestController(): HandleRequestController {
         if ($this->handleRequestController === null) {
-            $this->initController = new InitApplicationController();
+            if ($this->initController === null) {
+                $this->initController = new InitApplicationController();
+            }
             $this->handleRequestController = new HandleRequestApplicationController();
 //            Switch between 2 above and below lines depending on which pattern you want to use
 //            $this->initController = new InitFrontController();
@@ -176,6 +180,22 @@ class Registry {
         }
         
         return $this->handleRequestController;
+    }
+
+    /**
+     * Inject the application initializer, primarily for applications with a
+     * custom bootstrap and for isolated lifecycle tests.
+     */
+    public function setInitController(InitController $initController): void {
+        $this->initController = $initController;
+    }
+
+    /**
+     * Inject the request handler, primarily for applications with a custom
+     * request lifecycle and for isolated lifecycle tests.
+     */
+    public function setHandleRequestController(HandleRequestController $handleRequestController): void {
+        $this->handleRequestController = $handleRequestController;
     }
     
     /**
