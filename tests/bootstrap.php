@@ -12,3 +12,7 @@ if (!defined('_SALTRAND')) {
 if (!defined('APP')) {
     define('APP', 'controllerframework_test');
 }
+
+if (!defined('_RAND')) {
+    define('_RAND', 1000);
+}
