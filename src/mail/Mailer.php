@@ -21,6 +21,17 @@ class Mailer {
     private static ?\Symfony\Component\Mailer\Mailer $mailer = null;
 
     /**
+     * Configure a transport directly. Passing null restores SMTP DSN lookup.
+     * This also provides a safe seam for transports supplied by an application
+     * and in-memory transports used by tests.
+     */
+    public static function setTransport(?\Symfony\Component\Mailer\Transport\TransportInterface $transport): void {
+        self::$mailer = $transport === null
+            ? null
+            : new \Symfony\Component\Mailer\Mailer($transport);
+    }
+
+    /**
      * Get the Symfony Mailer instance.
      */
     private static function getMailer(): \Symfony\Component\Mailer\Mailer {
@@ -70,7 +81,10 @@ class Mailer {
 
         $email->replyTo(_MAILREPLYTO);
 
-        $toBccArray = explode(", ", $toBcc, -1);
+        $toBccArray = array_filter(
+            array_map('trim', explode(',', $toBcc)),
+            static fn (string $address): bool => $address !== ''
+        );
         foreach ($toBccArray as $bccElement) {
             $bcc = \Symfony\Component\Mime\Address::create($bccElement);
             $email->addBcc($bcc);

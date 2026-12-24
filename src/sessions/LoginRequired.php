@@ -75,16 +75,27 @@ abstract class LoginRequired extends Login {
             return true;
         }
 
+        $now = $this->currentTimestamp();
+
         if (
             !isset($_SESSION['lastActive']) ||
-            $_SESSION['lastActive'] < time() - $this->lastActive
+            $_SESSION['lastActive'] < $now - $this->lastActive
         ) {
             return false;
         }
 
-        $_SESSION['lastActive'] = time();
+        $_SESSION['lastActive'] = $now;
 
         return true;
+    }
+
+    /**
+     * Current timestamp used for login activity checks.
+     * Kept overridable so timeout boundaries can be tested deterministically.
+     */
+    protected function currentTimestamp(): int
+    {
+        return time();
     }
 
     /**

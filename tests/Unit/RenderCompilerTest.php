@@ -76,6 +76,18 @@ final class RenderCompilerTest extends TestCase
         (new RenderCompiler())->parseFile($file);
     }
 
+    public function testRenderCompilerRejectsCommandWithoutRenderer(): void
+    {
+        $file = $this->writeXml(
+            '<controls><command path="/none" class="' . DefaultCommand::class . '" /></controls>'
+        );
+        $descriptor = (new RenderCompiler())->parseFile($file)->get('/none');
+
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('no renderer found');
+        $descriptor->getRenderer(new \controllerframework\registry\CliRequest());
+    }
+
     private function writeXml(string $xml): string
     {
         $file = tempnam(sys_get_temp_dir(), 'controller-framework-xml-');

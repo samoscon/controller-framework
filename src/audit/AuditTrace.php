@@ -35,7 +35,16 @@ class AuditTrace {
         string $auditdescription
     ): void {
 
-        $user = \controllerframework\sessions\User::getInstance();
+        $user = null;
+        if (isset($_SESSION) && isset($_SESSION[APP . '_memberID'])) {
+            try {
+                $user = \controllerframework\sessions\User::getInstance(
+                    (int) $_SESSION[APP . '_memberID']
+                );
+            } catch (\Throwable) {
+                $user = null;
+            }
+        }
 
         $username = $user
             ? $user->name . ' ' . $user->lastname

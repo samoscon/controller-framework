@@ -88,6 +88,38 @@ final class ControllerLifecycleTest extends TestCase
         self::assertSame('', $stderr);
     }
 
+    public function testControllerRunCompletesSuccessfulHttpRequestLifecycle(): void
+    {
+        $root = var_export($this->temporaryRoot, true);
+        $autoload = var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true);
+        $script = $this->writeScript(<<<PHP
+            require $autoload;
+            class LifecycleProbeCommand extends \\controllerframework\\controllers\\Command {
+                protected function getLevelOfLoginRequired(): void {
+                    \$this->setLoginLevel(new \\controllerframework\\sessions\\NoLoginRequired());
+                }
+                public function doExecute(\\controllerframework\\registry\\Request \$request): int {
+                    \$request->set('results', ['lifecycle' => 'http-ok']);
+                    return self::CMD_OK;
+                }
+            }
+            \$_SERVER['REQUEST_METHOD'] = 'GET';
+            \$_SERVER['PATH_INFO'] = '/probe';
+            \$_REQUEST = [];
+            \\controllerframework\\registry\\Registry::instance()->setInitController(
+                new \\controllerframework\\controllers\\InitApplicationController($root)
+            );
+            \\controllerframework\\controllers\\Controller::run();
+            echo '|after-run';
+            PHP);
+
+        [$exitCode, $stdout, $stderr] = $this->runProcess([PHP_BINARY, $script]);
+
+        self::assertSame(0, $exitCode, $stderr);
+        self::assertSame('{"lifecycle":"http-ok"}|after-run', $stdout);
+        self::assertSame('', $stderr);
+    }
+
     public function testControllerInitFailureUsesCliErrorHandler(): void
     {
         unlink($this->temporaryRoot . '/config/app_options.ini');

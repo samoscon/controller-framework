@@ -132,6 +132,19 @@ final class LoginManagerPasswordTest extends TestCase
         self::assertFalse($this->loginManager->validatePassword(1, 'wrong-password'));
     }
 
+    public function testModernPasswordHashIsRehashedWhenPolicyChanges(): void
+    {
+        $oldHash = password_hash('correct-password', PASSWORD_BCRYPT, ['cost' => 4]);
+        $statement = $this->db->prepare('UPDATE member SET password = :password WHERE id = 1');
+        $statement->execute([':password' => $oldHash]);
+
+        self::assertTrue($this->loginManager->validatePassword(1, 'correct-password'));
+
+        $newHash = $this->readPasswordHash(1);
+        self::assertNotSame($oldHash, $newHash);
+        self::assertTrue(password_verify('correct-password', $newHash));
+    }
+
     public function testInvalidMemberAndEmptyPasswordReturnFalse(): void
     {
         self::assertFalse($this->loginManager->validatePassword(999, 'any-password'));

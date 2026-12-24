@@ -27,7 +27,16 @@ class DownloadRenderComponent extends DatarequestRenderComponent {
     #[\Override]
     public function render(Request $request): void {
         header('Content-Type: text/csv');
-        header('Content-Disposition: attachment; filename=' . $request->get('filename'));
+        $filename = (string) ($request->get('filename') ?? 'download.csv');
+        $filename = basename(str_replace('\\', '/', $filename));
+        $filename = preg_replace('/[\x00-\x1F\x7F]/', '', $filename) ?? '';
+        if ($filename === '') {
+            $filename = 'download.csv';
+        }
+        $fallbackFilename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) ?: 'download.csv';
+        header(
+            'Content-Disposition: attachment; filename="' . $fallbackFilename . '"; filename*=UTF-8\'\'' . rawurlencode($filename)
+        );
         header('Pragma: no-cache');
         header("Expires: 0");
 

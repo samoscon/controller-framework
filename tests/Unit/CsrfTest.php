@@ -63,6 +63,22 @@ final class CsrfTest extends TestCase
         self::assertTrue(Csrf::validate($newToken));
     }
 
+    public function testReplacesMalformedStoredSessionToken(): void
+    {
+        $_SESSION['controllerframework_csrf_token'] = ['not-a-token'];
+
+        $token = Csrf::getToken();
+
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $token);
+        self::assertSame($token, $_SESSION['controllerframework_csrf_token']);
+        self::assertTrue(Csrf::validate($token));
+
+        $_SESSION['controllerframework_csrf_token'] = '';
+        $replacement = Csrf::getToken();
+        self::assertNotSame('', $replacement);
+        self::assertTrue(Csrf::validate($replacement));
+    }
+
     public function testTokenCreationRequiresAnActiveSession(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {

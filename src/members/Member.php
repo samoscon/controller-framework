@@ -97,12 +97,22 @@ abstract class Member extends \controllerframework\db\DomainObject {
      * 
      */
     public function extendMembership():void {
-        $extendedYear = date('Y');
-        if(date('n') > 8) {
+        $today = $this->currentDate();
+        $extendedYear = (int) $today->format('Y');
+        if((int) $today->format('n') > 8) {
             $extendedYear += 1;
         }
         $sqldate = ($extendedYear) * 10000 + 1231;
         self::mapper()->update($this, array('subscriptionuntil' => $sqldate));
+    }
+
+    /**
+     * Current date used by membership date rules.
+     * Kept overridable so calendar boundaries can be tested deterministically.
+     */
+    protected function currentDate(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('today');
     }
     
     /**

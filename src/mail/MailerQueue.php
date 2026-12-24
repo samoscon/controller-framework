@@ -20,6 +20,18 @@ class MailerQueue
      */
     private static ?\Symfony\Component\Mailer\Mailer $mailer = null;
 
+    /**
+     * Configure a transport directly. Passing null restores SMTP DSN lookup.
+     * This also provides a safe seam for transports supplied by an application
+     * and in-memory transports used by tests.
+     */
+    public static function setTransport(?\Symfony\Component\Mailer\Transport\TransportInterface $transport): void
+    {
+        self::$mailer = $transport === null
+            ? null
+            : new \Symfony\Component\Mailer\Mailer($transport);
+    }
+
 
     /**
      * Get the Symfony Mailer instance.

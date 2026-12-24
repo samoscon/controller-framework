@@ -8,6 +8,7 @@ use controllerframework\members\MemberComposite;
 use controllerframework\members\MemberTypeImplementation;
 use controllerframework\registry\Registry;
 use model\Member as ClientMember;
+use model\MemberFactoryFixture;
 use PDO;
 use PHPUnit\Framework\TestCase;
 
@@ -37,6 +38,7 @@ final class MemberDomainTest extends TestCase
             'active' => 1,
             'role' => 'A',
         ];
+        ClientMember::$currentDateForTests = null;
 
         $this->db = new PDO('sqlite::memory:');
         $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -59,6 +61,7 @@ final class MemberDomainTest extends TestCase
 
     protected function tearDown(): void
     {
+        ClientMember::$currentDateForTests = null;
         Registry::reset();
     }
 
@@ -157,6 +160,88 @@ final class MemberDomainTest extends TestCase
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage(MemberComposite::class . ' can not be deleted.');
         $composite->delete();
+    }
+
+    public function testExtendMembershipPersistsDecemberThirtyFirstUsingCurrentCalendarRule(): void
+    {
+        $id = $this->insertMember(null, null, 'extension target');
+        $this->db->exec("UPDATE member SET subscriptionuntil = '2026-01-01' WHERE id = " . $id);
+        $member = ClientMember::getInstance([
+            'id' => $id,
+            'active' => 1,
+            'role' => 'U',
+            'subscriptionuntil' => '2026-01-01',
+        ]);
+        $expectedYear = (int) date('Y') + ((int) date('n') > 8 ? 1 : 0);
+
+        $member->extendMembership();
+
+        $statement = $this->db->prepare('SELECT subscriptionuntil FROM member WHERE id = :id');
+        $statement->execute([':id' => $id]);
+        self::assertSame((string) ($expectedYear * 10000 + 1231), (string) $statement->fetchColumn());
+    }
+
+    public function testExtendMembershipChoosesCurrentOrNextYearAroundSeptember(): void
+    {
+        $beforeSeptemberId = $this->insertMember(null, null, 'before september');
+        $afterAugustId = $this->insertMember(null, null, 'after august');
+        $beforeSeptember = ClientMember::getInstance([
+            'id' => $beforeSeptemberId,
+            'active' => 1,
+            'role' => 'U',
+            'subscriptionuntil' => '2026-01-01',
+        ]);
+        $afterAugust = ClientMember::getInstance([
+            'id' => $afterAugustId,
+            'active' => 1,
+            'role' => 'U',
+            'subscriptionuntil' => '2026-01-01',
+        ]);
+
+        ClientMember::$currentDateForTests = new \DateTimeImmutable('2026-08-31');
+        $beforeSeptember->extendMembership();
+        ClientMember::$currentDateForTests = new \DateTimeImmutable('2026-09-01');
+        $afterAugust->extendMembership();
+
+        $statement = $this->db->query('SELECT id, subscriptionuntil FROM member ORDER BY id DESC LIMIT 2');
+        $rows = $statement->fetchAll(PDO::FETCH_KEY_PAIR);
+        self::assertSame('20261231', (string) $rows[$beforeSeptemberId]);
+        self::assertSame('20271231', (string) $rows[$afterAugustId]);
+    }
+
+    public function testCompositeWithoutChildrenReturnsAnEmptyObjectMap(): void
+    {
+        $children = (new MemberComposite(404))->getChildren();
+
+        self::assertSame(0, $children->count());
+    }
+
+    public function testCompositePasswordInitiationExplainsRestriction(): void
+    {
+        $message = (new MemberComposite(404))->initiatePassword('temporary-password');
+
+        self::assertStringContainsString('only be provided to individual members', $message);
+    }
+
+    public function testMemberFactoryBuildsParentAndClassificationImplementation(): void
+    {
+        $this->db->exec(
+            "INSERT INTO member (id, classification, parent_id, name, active, role) " .
+            "VALUES (10, 'A', NULL, 'parent', 1, 'U'), (11, 'A', 10, 'child', 1, 'U')"
+        );
+
+        $child = MemberFactoryFixture::getInstance([
+            'id' => 11,
+            'classification' => 'A',
+            'parent_id' => 10,
+            'name' => 'child',
+            'active' => 1,
+            'role' => 'U',
+        ]);
+
+        self::assertInstanceOf(\controllerframework\members\MemberComposite::class, $child->parent);
+        self::assertInstanceOf(\model\MemberFactoryFixture_A::class, $child->membertypeimplementation);
+        self::assertSame(10, $child->parent->getId());
     }
 
     private function createMember(array $attributes): ClientMember

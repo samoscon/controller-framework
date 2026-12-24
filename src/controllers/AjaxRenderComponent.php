@@ -33,6 +33,10 @@ class AjaxRenderComponent extends DatarequestRenderComponent {
         }
         
         header('Content-Type: application/json');
-        print json_encode($request->get('results'));                        
+        $json = json_encode($request->get('results'), JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($json === false) {
+            $json = '{"error":"Could not encode JSON response."}';
+        }
+        print $json;
     }
 }

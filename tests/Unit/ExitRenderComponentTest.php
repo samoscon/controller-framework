@@ -59,8 +59,33 @@ final class ExitRenderComponentTest extends TestCase
         [$status, $headers, $body] = $this->httpGet('/download');
         self::assertSame(200, $status);
         self::assertStringContainsString('content-type: text/csv', strtolower(implode("\n", $headers)));
-        self::assertStringContainsString('filename=members.csv', implode("\n", $headers));
+        self::assertStringContainsString('filename="members.csv"', implode("\n", $headers));
         self::assertSame("name;email\nAda;ada@example.test\n", $body);
+    }
+
+    public function testDownloadSetsSafeFilenameForSpecialCharacters(): void
+    {
+        $autoload = var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true);
+        $filename = var_export("résumé\"\r\nX-Injection: yes.csv", true);
+        $router = $this->writeScript(<<<PHP
+            require $autoload;
+            \$request = new \\controllerframework\\registry\\CliRequest();
+            \$request->set('filename', $filename);
+            \$request->set('columnNames', 'name');
+            \$request->set('results', [['Ada']]);
+            (new \\controllerframework\\controllers\\DownloadRenderComponent())->render(\$request);
+            PHP);
+        $this->startHttpServer($router);
+
+        [$status, $headers, $body] = $this->httpGet('/download');
+        $headerText = implode("\n", $headers);
+
+        self::assertSame(200, $status, $headerText . "\n" . $body . "\n" . $this->serverDiagnostics());
+        self::assertStringContainsString('content-type: text/csv', strtolower($headerText));
+        self::assertStringContainsString('filename="r__sum___X-Injection__yes.csv"', $headerText);
+        self::assertStringContainsString("filename*=UTF-8''", $headerText);
+        self::assertStringNotContainsString('X-Injection: yes.csv', $headerText);
+        self::assertSame("name\nAda\n", $body);
     }
 
     public function testForwardBuildsLocationAndHonorsOriginalPathCookie(): void

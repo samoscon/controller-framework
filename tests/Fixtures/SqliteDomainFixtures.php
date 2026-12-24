@@ -39,6 +39,8 @@ namespace model {
 
     final class Member extends FrameworkMember
     {
+        public static ?\DateTimeImmutable $currentDateForTests = null;
+
         public static array $attributes = [
             'name' => 'Test',
             'lastname' => 'User',
@@ -69,9 +71,34 @@ namespace model {
         {
             return $pwd;
         }
+
+        protected function currentDate(): \DateTimeImmutable
+        {
+            return self::$currentDateForTests ?? parent::currentDate();
+        }
     }
 
     final class MemberMapper extends \controllerframework\members\MemberMapper
     {
+    }
+
+    final class MemberFactoryFixture extends FrameworkMember
+    {
+        public function initiatePassword(string $pwd = ''): string
+        {
+            return $pwd;
+        }
+    }
+
+    final class MemberFactoryFixtureMapper extends \controllerframework\members\MemberMapper
+    {
+    }
+
+    final class MemberFactoryFixture_A extends \controllerframework\members\MemberTypeImplementation
+    {
+        public function getYearlyParticipationFee(FrameworkMember $member): int
+        {
+            return 100;
+        }
     }
 }

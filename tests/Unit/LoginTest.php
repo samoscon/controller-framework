@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace controllerframework\tests\Unit;
 
 use controllerframework\registry\Registry;
+use controllerframework\controllers\Conf;
 use controllerframework\sessions\AdminLogin;
+use controllerframework\sessions\LoginManager;
 use controllerframework\sessions\NoLoginRequired;
 use controllerframework\sessions\User;
 use controllerframework\sessions\UserLogin;
@@ -15,12 +17,23 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use RuntimeException;
 
+final class FixedClockUserLogin extends UserLogin
+{
+    public static int $now = 0;
+
+    protected function currentTimestamp(): int
+    {
+        return self::$now;
+    }
+}
+
 final class LoginTest extends TestCase
 {
     private bool $sessionWasActive;
     private ?array $originalSession;
     private string $originalSessionSavePath;
     private ?string $temporarySessionDirectory = null;
+    private string $temporaryAuditRoot;
     private PDO $db;
 
     protected function setUp(): void
@@ -64,6 +77,19 @@ final class LoginTest extends TestCase
             ')'
         );
         Registry::instance()->setDb($this->db);
+        $auditRoot = tempnam(sys_get_temp_dir(), 'controller-framework-audit-');
+        if ($auditRoot === false) {
+            throw new RuntimeException('Could not create temporary audit root.');
+        }
+        unlink($auditRoot);
+        if (!mkdir($auditRoot . '/logs', 0700, true)) {
+            throw new RuntimeException('Could not create temporary audit log directory.');
+        }
+        $this->temporaryAuditRoot = $auditRoot;
+        Registry::instance()->setAppConfig(new Conf([
+            'applicationRoot' => $this->temporaryAuditRoot,
+            'loggingpath' => 'logs',
+        ]));
 
         $_SESSION = [
             APP . '_memberID' => 7,
@@ -82,6 +108,17 @@ final class LoginTest extends TestCase
             }
             unset($_SESSION);
             session_save_path($this->originalSessionSavePath);
+        }
+
+        $auditLog = $this->temporaryAuditRoot . '/logs/logfile.txt';
+        if (is_file($auditLog)) {
+            unlink($auditLog);
+        }
+        if (is_dir($this->temporaryAuditRoot . '/logs')) {
+            rmdir($this->temporaryAuditRoot . '/logs');
+        }
+        if (is_dir($this->temporaryAuditRoot)) {
+            rmdir($this->temporaryAuditRoot);
         }
 
         if ($this->temporarySessionDirectory !== null && is_dir($this->temporarySessionDirectory)) {
@@ -121,6 +158,51 @@ final class LoginTest extends TestCase
 
         self::assertFalse((new UserLogin())->validate());
         self::assertSame(PHP_SESSION_NONE, session_status());
+    }
+
+    public function testUserLoginRejectsMissingLastActive(): void
+    {
+        unset($_SESSION['lastActive']);
+        self::assertFalse((new UserLogin())->validate());
+        self::assertSame(PHP_SESSION_NONE, session_status());
+    }
+
+    public function testUserLoginAllowsActivityJustInsideBoundary(): void
+    {
+        $_SESSION = [APP . '_memberID' => 7, 'lastActive' => time() - 3599, 'rememberMe' => false];
+
+        self::assertTrue((new UserLogin())->validate());
+    }
+
+    public function testUserLoginAllowsActivityExactlyAtTimeoutLimit(): void
+    {
+        FixedClockUserLogin::$now = 10_000;
+        $_SESSION = [APP . '_memberID' => 7, 'lastActive' => 10_000 - 3_600, 'rememberMe' => false];
+
+        self::assertTrue((new FixedClockUserLogin())->validate());
+        self::assertSame(10_000, $_SESSION['lastActive']);
+    }
+
+    public function testLoginRegeneratesSessionId(): void
+    {
+        $originalSessionId = session_id();
+        $loginManager = new LoginManager();
+
+        $loginManager->login(7, false);
+
+        self::assertNotSame($originalSessionId, session_id());
+        self::assertSame(7, $_SESSION[APP . '_memberID']);
+    }
+
+    public function testUserSingletonCacheReturnsMemberUntilReset(): void
+    {
+        $first = User::getInstance(1);
+        self::assertSame(1, $first?->getId());
+        self::assertSame($first, User::getInstance(2));
+
+        $this->resetUser();
+
+        self::assertSame(2, User::getInstance(2)?->getId());
     }
 
     public function testAdminLoginAllowsActiveAdministrator(): void

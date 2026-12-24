@@ -100,6 +100,43 @@ final class DatabaseTest extends TestCase
         self::assertSame('beta', $updated->name);
     }
 
+    public function testMapperEmptyUpdateIsNoOp(): void
+    {
+        $id = $this->insertRow('unchanged', null);
+        $mapper = new SqliteFixtureObjectMapper();
+        $object = $mapper->find(SqliteFixtureObject::class, $id);
+
+        self::assertSame($object, $mapper->update($object, []));
+        self::assertSame('unchanged', $this->readDescription($id));
+        self::assertSame($object, $mapper->find(SqliteFixtureObject::class, $id));
+    }
+
+    public function testMapperCreateObjectHydratesDynamicProperties(): void
+    {
+        $object = (new SqliteFixtureObjectMapper())->createObject(SqliteFixtureObject::class, [
+            'id' => 77,
+            'description' => 'created directly',
+            'classification' => 'fixture',
+            'name' => 'direct object',
+        ]);
+
+        self::assertInstanceOf(SqliteFixtureObject::class, $object);
+        self::assertSame(77, $object->getId());
+        self::assertSame('created directly', $object->description);
+        self::assertSame('direct object', $object->name);
+    }
+
+    public function testDomainObjectSupportsDynamicPropertySetAndMissingPropertyRead(): void
+    {
+        $id = $this->insertRow('dynamic properties', null);
+        $object = (new SqliteFixtureObjectMapper())->find(SqliteFixtureObject::class, $id);
+
+        $object->transient = 'in-memory';
+
+        self::assertSame('in-memory', $object->transient);
+        self::assertNull($object->notDefined);
+    }
+
     public function testMapperRejectsFieldsOutsideAllowlistBeforeWriting(): void
     {
         $id = $this->insertRow('unchanged', null);
@@ -128,6 +165,23 @@ final class DatabaseTest extends TestCase
         $object->delete();
 
         self::assertFalse($this->rowExists($childId));
+    }
+
+    public function testMapperDeleteRemovesItsCachedObject(): void
+    {
+        $id = $this->insertRow('cached delete', null);
+        $mapper = new SqliteFixtureObjectMapper();
+        $object = $mapper->find(SqliteFixtureObject::class, $id);
+
+        $mapper->delete($object);
+
+        self::assertFalse($this->rowExists($id));
+        try {
+            $mapper->find(SqliteFixtureObject::class, $id);
+            self::fail('Deleted object must no longer be present in the mapper cache.');
+        } catch (\Exception $exception) {
+            self::assertStringContainsString('does not exist', $exception->getMessage());
+        }
     }
 
     private function insertRow(string $description, ?string $classification, ?int $parentId = null): int

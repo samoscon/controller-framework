@@ -66,6 +66,67 @@ final class ErrorHandlerTest extends TestCase
         self::assertStringContainsString('Regel:', $body);
     }
 
+    public function testRegisteredErrorHandlerConvertsPhpWarning(): void
+    {
+        $autoload = var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true);
+        $script = $this->writeScript(<<<PHP
+            require $autoload;
+            \\controllerframework\\error\\ErrorHandler::register();
+            trigger_error('registered-warning', E_USER_WARNING);
+            PHP);
+
+        [$exitCode, $stdout, $stderr] = $this->runProcess([PHP_BINARY, $script]);
+
+        self::assertSame(1, $exitCode);
+        self::assertSame('', $stdout);
+        self::assertStringContainsString('ErrorException', $stderr);
+        self::assertStringContainsString('registered-warning', $stderr);
+    }
+
+    public function testExceptionHandlerHandlesErrorAndRuntimeException(): void
+    {
+        $autoload = var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true);
+        $this->startServer($this->writeScript(<<<PHP
+            require $autoload;
+            if (!defined('_MAILFROM')) {
+                define('_MAILFROM', 'support@example.test');
+            }
+            \\controllerframework\\error\\ErrorHandler::setEnvironment('development');
+            \$exception = (\$_GET['type'] ?? 'error') === 'error'
+                ? new \\Error('engine-error')
+                : new \\RuntimeException('runtime-error');
+            \\controllerframework\\error\\ErrorHandler::handleException(\$exception);
+            PHP));
+
+        [$status, , $errorBody] = $this->httpGet('/?type=error');
+        self::assertSame(500, $status);
+        self::assertStringContainsString('engine-error', $errorBody);
+
+        [$status, , $runtimeBody] = $this->httpGet('/?type=runtime');
+        self::assertSame(500, $status);
+        self::assertStringContainsString('runtime-error', $runtimeBody);
+    }
+
+    public function testMissingEnvironmentUsesSafeErrorResponse(): void
+    {
+        $autoload = var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true);
+        $this->startServer($this->writeScript(<<<PHP
+            require $autoload;
+            if (!defined('_MAILFROM')) {
+                define('_MAILFROM', 'support@example.test');
+            }
+            \\controllerframework\\error\\ErrorHandler::handleException(
+                new RuntimeException('private-detail')
+            );
+            PHP));
+
+        [$status, , $body] = $this->httpGet('/');
+
+        self::assertSame(500, $status);
+        self::assertStringContainsString('support@example.test', $body);
+        self::assertStringNotContainsString('private-detail', $body);
+    }
+
     private function writeScript(string $body): string
     {
         $file = tempnam(sys_get_temp_dir(), 'controller-error-');

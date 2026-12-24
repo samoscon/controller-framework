@@ -56,6 +56,24 @@ final class RequestTest extends TestCase
         self::assertSame('with=equals', $request->get('value'));
     }
 
+    public function testGetNullAndFalsyProperties(): void
+    {
+        $_REQUEST = ['nullValue' => null, 'falseValue' => false, 'zeroValue' => 0];
+        $request = new HttpRequest();
+
+        self::assertNull($request->get('missing'));
+        self::assertNull($request->get('nullValue'));
+        self::assertFalse($request->get('falseValue'));
+        self::assertSame(0, $request->get('zeroValue'));
+    }
+
+    public function testCliRequestUsesLastPathArgument(): void
+    {
+        $_SERVER['argv'] = ['framework.php', 'path:/first', 'path:/last'];
+
+        self::assertSame('/last', (new CliRequest())->getPath());
+    }
+
     public function testRequestFeedbackAndCommandStatusCanBeReset(): void
     {
         $_SERVER['argv'] = ['framework.php'];
