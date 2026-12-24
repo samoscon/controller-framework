@@ -37,3 +37,40 @@ jobs:
 
       - name: Run smoke test suite
         run: composer test:smoke
+
+  mail-integration:
+    name: SMTP integration (Mailpit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports:
+          - 1025:1025
+          - 8025:8025
+        options: >-
+          --health-cmd "wget --no-verbose --tries=1 --spider http://127.0.0.1:8025/livez || exit 1"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, mbstring, pdo_sqlite, sqlite3, xml, xmlwriter
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Run SMTP integration tests
+        run: composer test:integration
+        env:
+          MAILPIT_SMTP_HOST: 127.0.0.1
+          MAILPIT_SMTP_PORT: 1025
+          MAILPIT_API_URL: http://127.0.0.1:8025

@@ -69,6 +69,28 @@ The following steps describe how to deploy the basic Controller Framework applic
 
 You are now ready to test the framework and start developing your own application.
 
+## Running tests
+
+Install the development dependencies and run the database-free unit and smoke tests:
+
+```bash
+composer install
+composer test
+composer test:smoke
+```
+
+The SMTP integration suite uses Mailpit, which captures messages locally instead of delivering them to real recipients. Start it with Docker, then run the integration suite:
+
+```bash
+docker run --rm -d --name controller-framework-mailpit \
+  -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 \
+  axllent/mailpit:v1.27
+composer test:integration
+docker stop controller-framework-mailpit
+```
+
+Open `http://127.0.0.1:8025` to inspect captured messages. The integration suite skips when Mailpit is unavailable. GitHub Actions starts Mailpit automatically in its separate SMTP integration job.
+
 ---
 
 ## Security

@@ -32,7 +32,8 @@
     }
   },
   "scripts": {
-    "test": "phpunit",
-    "test:smoke": "phpunit --testsuite smoke"
+    "test": "phpunit --testsuite unit,smoke",
+    "test:smoke": "phpunit --testsuite smoke",
+    "test:integration": "phpunit --testsuite integration"
   }
 }
