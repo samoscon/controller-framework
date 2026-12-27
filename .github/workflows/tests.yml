@@ -74,3 +74,34 @@ jobs:
           MAILPIT_SMTP_HOST: 127.0.0.1
           MAILPIT_SMTP_PORT: 1025
           MAILPIT_API_URL: http://127.0.0.1:8025
+
+  coverage:
+    name: Code coverage (PHP 8.3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up PHP with PCOV
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, mbstring, pdo_sqlite, sqlite3, xml, xmlwriter
+          ini-values: pcov.directory=src
+          coverage: pcov
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Generate coverage reports
+        run: composer test:coverage
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpunit-coverage
+          path: build/coverage/
+          if-no-files-found: error
+          retention-days: 14

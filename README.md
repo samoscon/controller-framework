@@ -79,6 +79,14 @@ composer test
 composer test:smoke
 ```
 
+Generate a code coverage report when PCOV or Xdebug is enabled for the PHP CLI:
+
+```bash
+composer test:coverage
+```
+
+The HTML report is written to `build/coverage/html/` and the Clover report to `build/coverage/clover.xml`. GitHub Actions generates and stores both reports as a downloadable artifact.
+
 The SMTP integration suite uses Mailpit, which captures messages locally instead of delivering them to real recipients. Start it with Docker, then run the integration suite:
 
 ```bash
