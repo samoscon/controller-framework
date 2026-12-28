@@ -79,13 +79,21 @@ composer test
 composer test:smoke
 ```
 
-Generate a code coverage report when PCOV or Xdebug is enabled for the PHP CLI:
+Generate a code coverage report when PCOV or Xdebug is enabled for the PHP CLI and Mailpit is running locally:
 
 ```bash
 composer test:coverage
 ```
 
+When using Xdebug, enable its coverage mode for the command:
+
+```bash
+XDEBUG_MODE=coverage composer test:coverage
+```
+
 The HTML report is written to `build/coverage/html/` and the Clover report to `build/coverage/clover.xml`. GitHub Actions generates and stores both reports as a downloadable artifact.
+
+Coverage includes the Unit, Smoke and Integration suites. Tests that start a separate PHP process or local HTTP server still verify behavior, but their child-process execution is not included in the parent coverage totals. Treat zero-coverage files with subprocess tests accordingly.
 
 The SMTP integration suite uses Mailpit, which captures messages locally instead of delivering them to real recipients. Start it with Docker, then run the integration suite:
 
