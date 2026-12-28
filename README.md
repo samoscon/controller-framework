@@ -79,6 +79,14 @@ composer test
 composer test:smoke
 ```
 
+Generate the API documentation locally with Docker installed:
+
+```bash
+composer docs
+```
+
+The generated site is written to `doc/`. GitHub Actions rebuilds it on every workflow run and stores it as the `api-documentation` artifact, available from the workflow run's **Artifacts** section for 14 days. The build uses the official phpDocumentor Docker image, pinned to version 3.10.0.
+
 Generate a code coverage report when PCOV or Xdebug is enabled for the PHP CLI and Mailpit is running locally:
 
 ```bash

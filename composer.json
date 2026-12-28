@@ -35,6 +35,7 @@
     "test": "phpunit --testsuite unit,smoke",
     "test:smoke": "phpunit --testsuite smoke",
     "test:integration": "phpunit --testsuite integration",
-    "test:coverage": "phpunit --testsuite unit,smoke,integration --coverage-text --coverage-html build/coverage/html --coverage-clover build/coverage/clover.xml"
+    "test:coverage": "phpunit --testsuite unit,smoke,integration --coverage-text --coverage-html build/coverage/html --coverage-clover build/coverage/clover.xml",
+    "docs": "docker run --rm --volume \"$PWD:/data\" --workdir /data phpdoc/phpdoc:3.10.0 run"
   }
 }

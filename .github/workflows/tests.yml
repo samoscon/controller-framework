@@ -38,6 +38,26 @@ jobs:
       - name: Run smoke test suite
         run: composer test:smoke
 
+  documentation:
+    name: Generate API documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Generate API documentation
+        run: docker run --rm --volume "$GITHUB_WORKSPACE:/data" --workdir /data phpdoc/phpdoc:3.10.0 run
+
+      - name: Upload API documentation
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-documentation
+          path: doc/
+          if-no-files-found: error
+          retention-days: 14
+
   mail-integration:
     name: SMTP integration (Mailpit)
     runs-on: ubuntu-latest
